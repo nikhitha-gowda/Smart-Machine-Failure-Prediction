@@ -73,9 +73,10 @@ Deploy these as **two Vercel projects** from the same Git repository. The fronte
 
 1. Make sure `backend/artifacts/predictive_maintenance_model.joblib` is included in the repository. This trained artifact is required in Vercel; serverless startup does not retrain the model.
 2. Import the repository as the **API project**. Set **Root Directory** to `backend` and use the Python/FastAPI framework preset. Vercel detects `app.py` and `requirements.txt`; endpoints are `/health` and `/predict` on the API project's domain. The model loads directly from `backend/artifacts/`.
-3. Add `FRONTEND_ORIGINS` to the API project's Vercel environment variables. Set it to the frontend's exact deployed origin, for example `https://your-dashboard.vercel.app` (no trailing slash). Separate multiple allowed origins with commas.
-4. Import the same repository as the **frontend project**. Set **Root Directory** to `frontend` and use Vite. Add `VITE_API_BASE_URL` in the Vercel environment variables, set to the API project's origin, for example `https://your-api.vercel.app` (no trailing slash). The value is read during the Vite build, so redeploy after changing it.
-5. Redeploy both projects. Check `https://your-api.vercel.app/health` for `{"status":"ok","model_ready":true}`, then submit a prediction from the frontend.
+3. Make the API deployment publicly accessible. Vercel SSO/deployment protection redirects browser requests and cannot be used as a public prediction API. Use a public production deployment URL, not a protected preview deployment URL.
+4. Import the same repository as the **frontend project**. Set **Root Directory** to `frontend` and use Vite. `frontend/.env.production` sets `VITE_API_BASE_URL` to the backend URL supplied for this deployment. Change that value to the backend project's public production origin if it differs; alternatively set `VITE_API_BASE_URL` in Vercel's frontend environment variables. The value is read during the Vite build, so redeploy the frontend after changing it.
+5. If the frontend uses a different domain, add its exact origin to `FRONTEND_ORIGINS` on the API project's Vercel environment variables (comma-separated, no trailing slash).
+6. Redeploy both projects. Check `https://your-api.vercel.app/health` for `{"status":"ok","model_ready":true}`, then submit a prediction from the frontend.
 
 For local development, leave `VITE_API_BASE_URL` unset: Vite uses its `/api` proxy to `http://127.0.0.1:8000`. The local API may train the model when the artifact is absent; the Vercel deployment instead requires the artifact to be committed so cold starts do not train.
 

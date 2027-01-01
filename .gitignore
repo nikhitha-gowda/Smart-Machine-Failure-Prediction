@@ -13,3 +13,4 @@ backend/artifacts/*
 .env.*
 !.env.example
 !**/.env.example
+!frontend/.env.production

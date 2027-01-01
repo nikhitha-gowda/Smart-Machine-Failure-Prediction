@@ -113,6 +113,7 @@ app.add_middleware(
     allow_origins=[
         "http://127.0.0.1:5173",
         "http://localhost:5173",
+        "https://smart-machine-failure-prediction.vercel.app",
         *[
             origin.strip()
             for origin in os.getenv("FRONTEND_ORIGINS", "").split(",")
