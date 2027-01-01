@@ -134,7 +134,9 @@ function renderHistory(records) {
 
 function showRequestError(error) {
   document.querySelector("#form-message").textContent = error.message;
-  if (error.kind === "network" || error.kind === "timeout" || error.kind === "server") setConnection(false);
+  if (error.kind === "configuration" || error.kind === "network" || error.kind === "timeout" || error.kind === "server") {
+    setConnection(false);
+  }
 }
 
 async function submit(readings) {

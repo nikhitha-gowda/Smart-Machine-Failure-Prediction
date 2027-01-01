@@ -1,88 +1,86 @@
 # Smart Machine Failure Detection
 
-Industrial machine failure scoring using the existing scikit-learn training pipeline, a FastAPI backend, and a Three.js/Vite dashboard.
-
-**Stack:** Python, FastAPI, scikit-learn, JavaScript, Vite, Three.js, HTML, and CSS.
+This project contains the trained-model workflow, the AI4I dataset, a FastAPI prediction service, and a Three.js/Vite dashboard.
 
 ## Project layout
 
 ```text
 backend/
-  main.py
-  machinefailurepredection.py
-  requirements.txt
+  main.py                        FastAPI health and prediction endpoints
+  machinefailurepredection.py    Existing feature engineering and model pipeline
   models/
     predictive_maintenance_model.joblib
+  requirements.txt
   notebooks/
-dataset/                            local-only AI4I CSV (Git-ignored)
+dataset/
+  ai4i_predictive_maintenance.csv
 frontend/
   index.html
+  vite.config.js
   src/
   test/
-  vite.config.js
-vercel.json                         frontend/backend Services routing
+  .env.example
+.venv/                            Local Python environment (ignored by Git)
+vercel.json                       Vercel frontend/backend service routing
+README.md
 .gitignore
-.venv/                              local Python environment (Git-ignored)
 ```
 
-The trained model is stored at `backend/models/predictive_maintenance_model.joblib` and included in Git for deployment. The dataset is intentionally Git-ignored. To train locally when the model file is absent, place `ai4i_predictive_maintenance.csv` in `dataset/`.
+The notebook is retained under `backend/notebooks/`. The trained model is stored at `backend/models/predictive_maintenance_model.joblib` and must be included in Git for Vercel deployment.
+The source dataset under `dataset/` is intentionally excluded from Git. If you need to train locally without the model artifact, place the AI4I CSV at `dataset/ai4i_predictive_maintenance.csv`.
 
-## Run locally (VS Code PowerShell)
+## Run the backend (VS Code PowerShell terminal 1)
 
-Create the Python environment once, from the project root:
+From the project root:
 
 ```powershell
 py -3.13 -m venv --system-site-packages .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
 ```
 
-**Terminal 1 — backend**
+Then run the backend from VS Code PowerShell terminal 1:
 
 ```powershell
-Set-Location "C:\Users\nikhi\Downloads\Smart Machine Failure Prediction\backend"
+cd "C:\Users\nikhi\Downloads\Smart Machine Failure Prediction\backend"
 ..\.venv\Scripts\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-**Terminal 2 — frontend**
+The existing trained model is loaded from `backend\models\predictive_maintenance_model.joblib`. If the artifact is absent during local development, the API trains the existing Gradient Boosting pipeline from `dataset\ai4i_predictive_maintenance.csv`; the Vercel deployment requires the trained artifact and does not retrain during startup.
+
+Use the already-installed Python 3.13 environment in this workspace; it has the approved scikit-learn native runtime. If the Python launcher does not list Python 3.13 on another machine, replace `3.13` with that machine's supported Python version.
+
+## Run the frontend (VS Code PowerShell terminal 2)
 
 ```powershell
-Set-Location "C:\Users\nikhi\Downloads\Smart Machine Failure Prediction\frontend"
+cd "C:\Users\nikhi\Downloads\Smart Machine Failure Prediction\frontend"
 npm.cmd install
 npm.cmd run dev
 ```
 
-Open the Vite URL (normally `http://127.0.0.1:5173`). The Vite `/api` proxy forwards requests to FastAPI on port 8000. Both local and deployed frontend code use the same relative API paths.
+Open `http://127.0.0.1:5173`. The frontend calls the relative `/api` path; Vite proxies it to FastAPI on port 8000. Optional frontend settings are documented in [`frontend/.env.example`](./frontend/.env.example).
 
-Run frontend validation and build:
+To run frontend tests and build:
 
 ```powershell
-Set-Location "C:\Users\nikhi\Downloads\Smart Machine Failure Prediction\frontend"
+cd "C:\Users\nikhi\Downloads\Smart Machine Failure Prediction\frontend"
 npm.cmd test
 npm.cmd run build
 ```
 
-## API
+## API contract and model decision
 
-* `GET /api/health` reports whether the trained model is ready.
+* `GET /api/health` reports service/model readiness.
 * `POST /api/predict` accepts `type` (`L`, `M`, or `H`), `air_temperature_k`, `process_temperature_k`, `rotational_speed_rpm`, `torque_nm`, and `tool_wear_min`.
-* The response contains `failure_score`, `flag`, and `threshold`. The score is the model's `predict_proba` output, not a calibrated probability. The backend decision policy is score `>= 0.5`.
-* Invalid fields and sensor ranges return HTTP 422.
+* The response contains `failure_score`, `flag`, and `threshold`. `failure_score` is the model's `predict_proba` output and is displayed as a model score, not a calibrated probability. The API's current explicit decision policy is score `>= 0.5`, matching the default binary classifier cutoff; it returns that threshold with the flag.
+* API-side schema and range errors are returned as HTTP 422. The frontend shows the returned error and saves only successful backend predictions in local history.
 
-## Deploy as one Vercel project
+The existing helper returns `failure_probability`, `risk_category`, and `recommendation`; `backend/main.py` adapts its model score to the dashboard's response shape. It leaves the existing model pipeline intact.
 
-Vercel Services is in beta. Import the **project root** as one Vercel project; do not set `frontend/` or `backend/` as the project root. The root [`vercel.json`](./vercel.json) builds the Vite frontend and FastAPI backend as separate services on one deployment origin, routing `/api/*` to FastAPI and other paths to Vite.
+## Deploy frontend and API together on Vercel
 
-Make sure `backend/models/predictive_maintenance_model.joblib` is committed. Vercel loads that artifact and does not retrain during a serverless start. The model was saved with scikit-learn 1.7.2, which is pinned in `backend/requirements.txt`; the Python 3.13 runtime is selected by `backend/.python-version`.
+The root [`vercel.json`](./vercel.json) declares Vercel Services: the frontend is the Vite service and the backend is the FastAPI service. `/api/*` is rewritten to the backend first; all other paths go to the frontend. Both services share the same origin, so browser CORS configuration is not needed for dashboard requests.
 
-After pushing the changes, redeploy from Vercel and verify:
+Import the repository into Vercel with the **project root set to the repository root** so it can read `vercel.json`, `frontend/`, and `backend/`. Confirm the project has Vercel Services enabled, then deploy. Keep the model file committed; the dataset is excluded from Git.
 
-```text
-https://YOUR-PROJECT.vercel.app/api/health
-https://YOUR-PROJECT.vercel.app/api/predict
-```
-
-The API and frontend share one origin, so browser CORS configuration and `VITE_API_BASE_URL` are not needed. For Vercel's local Services emulation, run `vercel dev` from the project root.
-
-To configure the optional About-section source link, copy `frontend/.env.example` to `frontend/.env.local` and set `VITE_GITHUB_URL` to your repository URL. Do not put credentials in frontend environment variables.
-
-Dataset attribution: [AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset), UCI Machine Learning Repository.
+Dataset attribution: AI4I 2020 Predictive Maintenance Dataset, UCI Machine Learning Repository.

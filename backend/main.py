@@ -9,6 +9,7 @@ from typing import Literal
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 if __package__:
@@ -107,12 +108,31 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,https://smart-machine-failure-prediction.vercel.app",
+    ).split(",")
+    if origin.strip()
+]
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health", include_in_schema=False)
 @app.get("/api/health")
 def health(request: Request) -> dict[str, str | bool]:
     return {"status": "ok", "model_ready": hasattr(request.app.state, "model")}
 
 
+@app.post("/predict", response_model=PredictionOutput, include_in_schema=False)
 @app.post("/api/predict", response_model=PredictionOutput)
 def predict(payload: PredictionInput, request: Request) -> PredictionOutput:
     if payload.process_temperature_k <= payload.air_temperature_k:

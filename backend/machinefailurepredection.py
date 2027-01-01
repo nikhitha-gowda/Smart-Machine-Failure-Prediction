@@ -52,7 +52,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--model-path",
         type=Path,
-        default=Path(__file__).resolve().parent / "models" / "predictive_maintenance_model.joblib",
+        default=Path(__file__).resolve().parent / "artifacts" / "predictive_maintenance_model.joblib",
         help="Where to save the trained model.",
     )
     parser.add_argument(

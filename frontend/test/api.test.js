@@ -1,9 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { API_BASE, ApiError, checkHealth, predict } from "../src/api.js";
+import { ApiError, checkHealth, predict } from "../src/api.js";
 
-test("uses a same-origin API base for deployed Vercel services", () => {
-  assert.equal(API_BASE, "/api");
+test("checks health at the same-origin API path", async () => {
+  const previousFetch = globalThis.fetch;
+  let url;
+  globalThis.fetch = async (requestUrl) => {
+    url = requestUrl;
+    return new Response(JSON.stringify({ status: "ok", model_ready: true }), { status: 200 });
+  };
+  try {
+    assert.equal(await checkHealth(), true);
+    assert.equal(url, "/api/health");
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });
 
 test("posts readings and returns the actual validated response with timing", async () => {
@@ -23,24 +34,6 @@ test("posts readings and returns the actual validated response with timing", asy
     assert.deepEqual(JSON.parse(request.options.body), readings);
     assert.deepEqual(response.result, { failure_score: 0.72, flag: true, threshold: 0.67 });
     assert.ok(response.responseMs >= 0);
-  } finally {
-    globalThis.fetch = previousFetch;
-  }
-});
-
-test("checks backend health on the same-origin API path", async () => {
-  const previousFetch = globalThis.fetch;
-  let requestUrl;
-  globalThis.fetch = async (url) => {
-    requestUrl = url;
-    return new Response(JSON.stringify({ status: "ok", model_ready: true }), {
-      status: 200, headers: { "Content-Type": "application/json" },
-    });
-  };
-  try {
-    const response = await checkHealth();
-    assert.equal(requestUrl, "/api/health");
-    assert.deepEqual(response, { status: "ok", model_ready: true });
   } finally {
     globalThis.fetch = previousFetch;
   }
@@ -75,3 +68,4 @@ test("surfaces backend server errors distinctly", async () => {
     globalThis.fetch = previousFetch;
   }
 });
+

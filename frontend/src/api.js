@@ -1,6 +1,6 @@
 import { validatePredictionResponse } from "./validation.js";
 
-export const API_BASE = "/api";
+const API_BASE = "/api";
 
 export class ApiError extends Error {
   constructor(message, { status = 0, kind = "network", detail = "" } = {}) {
@@ -63,7 +63,8 @@ async function request(path, options = {}, timeoutMs = 8000) {
 }
 
 export async function checkHealth() {
-  return request("/health", {}, 3000);
+  await request("/health", {}, 3000);
+  return true;
 }
 
 export async function predict(readings) {
