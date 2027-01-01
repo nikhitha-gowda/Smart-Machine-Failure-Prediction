@@ -20,6 +20,7 @@
         </a>
         <nav class="top-nav" aria-label="Main navigation">
           <a href="#dashboard">Dashboard</a>
+          <a href="#batch-prediction">Batch prediction</a>
           <a href="#workflow">How it works</a>
           <a href="#about">About</a>
         </nav>
@@ -100,8 +101,45 @@
               </div>
             </section>
           </div>
+          <section class="panel batch-panel" id="batch-prediction" aria-labelledby="batch-title">
+            <div class="panel-heading"><div><span class="panel-index">03</span><h3 id="batch-title">Batch Machine Prediction</h3></div><span class="panel-overline">CSV / UP TO 500 READINGS</span></div>
+            <p class="panel-intro">Upload UTF-8 sensor data matching the six-column template. The backend validates every row before requesting model predictions.</p>
+            <div class="csv-dropzone" id="csv-dropzone" role="region" aria-label="Drag and drop a machine readings CSV file here, or use Browse Files">
+              <span class="upload-mark" aria-hidden="true">↑</span>
+              <strong>Drop your machine readings CSV here</strong>
+              <small>CSV only · Maximum 256 KB · Up to 500 readings</small>
+              <button class="button button-quiet browse-button" id="browse-csv" type="button">Browse Files</button>
+            </div>
+            <input id="csv-file-input" type="file" accept=".csv,text/csv" hidden />
+            <div class="csv-file-summary" id="csv-file-summary" hidden>
+              <span class="csv-file-icon" aria-hidden="true">CSV</span>
+              <span class="csv-file-details"><strong id="csv-file-name"></strong><small id="csv-file-size"></small></span>
+              <button class="text-button danger-text" id="remove-csv" type="button">Remove File</button>
+            </div>
+            <p class="data-quality-note">Schema validation checks format and ranges; it cannot prove that plausible readings came from a real machine.</p>
+            <div class="batch-actions">
+              <button class="text-button" id="download-csv-template" type="button">Download CSV Template</button>
+              <button class="button button-primary submit-button" id="predict-csv-button" type="button" disabled><span class="button-label">Validate and Predict</span><span class="button-arrow" aria-hidden="true">↗</span></button>
+              <span class="batch-loading" id="batch-loading" hidden role="status"><i></i> VALIDATING &amp; PREDICTING</span>
+            </div>
+            <p class="batch-message" id="batch-message" role="status" aria-live="polite"></p>
+            <div class="batch-results" id="batch-results" hidden>
+              <div class="batch-summary" aria-label="Batch prediction summary">
+                <div><span>TOTAL MACHINES EVALUATED</span><strong id="batch-total">0</strong></div>
+                <div><span>FAILURES FLAGGED</span><strong class="flagged-text" id="batch-flagged">0</strong></div>
+                <div><span>NOT FLAGGED</span><strong class="clear-text" id="batch-clear">0</strong></div>
+              </div>
+              <div class="batch-results-toolbar"><span>MODEL RESULTS <small>ACTUAL BACKEND DECISIONS</small></span><button class="text-button" id="export-batch-results" type="button">Export Prediction Results ↗</button></div>
+              <div class="table-scroll batch-table-scroll">
+                <table class="batch-table">
+                  <thead><tr><th>LINE</th><th>TYPE</th><th>AIR K</th><th>PROCESS K</th><th>RPM</th><th>TORQUE NM</th><th>WEAR MIN</th><th>FAILURE SCORE</th><th>DECISION</th><th>THRESHOLD</th></tr></thead>
+                  <tbody id="batch-results-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
           <div class="sensor-strip">
-            <div class="strip-heading"><span class="panel-index">03</span><h3>Signal snapshot</h3><span>SUBMITTED INPUTS</span></div>
+            <div class="strip-heading"><span class="panel-index">04</span><h3>Signal snapshot</h3><span>SUBMITTED INPUTS</span></div>
             <div class="sensor-cards">
               <article class="sensor-card"><div class="sensor-card-top"><span>TEMPERATURE</span><span class="sensor-icon">◉</span></div><strong id="sensor-temp">—<small>K</small></strong><div class="sensor-subvalue">AIR <b id="sensor-air">— K</b></div><div class="sensor-track"><span id="bar-temp"></span></div><small>PROCESS / AIR</small></article>
               <article class="sensor-card"><div class="sensor-card-top"><span>ROTATIONAL SPEED</span><span class="sensor-icon">◌</span></div><strong id="sensor-rpm">—<small>RPM</small></strong><div class="sensor-track"><span id="bar-rpm"></span></div><small>SPINDLE / MIN</small></article>

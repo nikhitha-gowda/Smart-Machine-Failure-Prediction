@@ -1,6 +1,7 @@
 import { clearHistory, loadHistory, saveHistoryRecord, toCsv } from "./history.js";
+import { batchResultsToCsv, CSV_TEMPLATE, formatFileSize, MAX_CSV_BYTES } from "./batch.js";
 import { EXAMPLE_READINGS, validateReadings } from "./validation.js";
-import { checkHealth, predict } from "./api.js";
+import { checkHealth, predict, predictCsv } from "./api.js";
 
 const fields = [
   "air_temperature_k", "process_temperature_k", "rotational_speed_rpm", "torque_nm", "tool_wear_min",
@@ -242,8 +243,162 @@ function setupHistory() {
   return () => { historyRecords = loadHistory(); renderHistory(historyRecords); };
 }
 
+function downloadCsv(filename, contents) {
+  const blob = new Blob([contents], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = Object.assign(document.createElement("a"), { href: url, download: filename });
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
+function renderBatchResults(batch) {
+  document.querySelector("#batch-total").textContent = String(batch.total_machines);
+  document.querySelector("#batch-flagged").textContent = String(batch.failures_flagged);
+  document.querySelector("#batch-clear").textContent = String(batch.not_flagged);
+  document.querySelector("#batch-results-body").innerHTML = batch.results.map((item) => {
+    const readings = item.readings;
+    return `<tr>
+      <td>${item.row_number}</td><td><span class="type-badge">${readings.type}</span></td>
+      <td>${readings.air_temperature_k}</td><td>${readings.process_temperature_k}</td>
+      <td>${readings.rotational_speed_rpm}</td><td>${readings.torque_nm}</td><td>${readings.tool_wear_min}</td>
+      <td>${item.failure_score.toFixed(3)}</td>
+      <td><span class="history-decision ${item.flag ? "flagged" : "clear"}">${item.flag ? "FLAGGED" : "NOT FLAGGED"}</span></td>
+      <td>${item.threshold.toFixed(3)}</td>
+    </tr>`;
+  }).join("");
+  document.querySelector("#batch-results").hidden = false;
+}
+
+function setupBatchPrediction() {
+  const fileInput = document.querySelector("#csv-file-input");
+  const dropzone = document.querySelector("#csv-dropzone");
+  const browseButton = document.querySelector("#browse-csv");
+  const fileSummary = document.querySelector("#csv-file-summary");
+  const predictButton = document.querySelector("#predict-csv-button");
+  const removeButton = document.querySelector("#remove-csv");
+  const loading = document.querySelector("#batch-loading");
+  const message = document.querySelector("#batch-message");
+  let selectedFile = null;
+  let batchResults = null;
+  let batchPending = false;
+
+  function showMessage(text, kind = "error") {
+    message.textContent = text;
+    message.classList.toggle("is-error", kind === "error" && Boolean(text));
+    message.classList.toggle("is-success", kind === "success" && Boolean(text));
+  }
+
+  function setSelectedFile(file) {
+    selectedFile = file;
+    batchResults = null;
+    document.querySelector("#batch-results").hidden = true;
+    document.querySelector("#export-batch-results").disabled = true;
+    fileSummary.hidden = !file;
+    if (!file) {
+      fileInput.value = "";
+      predictButton.disabled = true;
+      showMessage("");
+      return;
+    }
+
+    document.querySelector("#csv-file-name").textContent = file.name;
+    document.querySelector("#csv-file-size").textContent = formatFileSize(file.size);
+    const isCsv = /\.csv$/i.test(file.name);
+    if (!isCsv) {
+      predictButton.disabled = true;
+      showMessage("Invalid file type. Please upload a CSV file.");
+    } else if (file.size > MAX_CSV_BYTES) {
+      predictButton.disabled = true;
+      showMessage("CSV files must be 256 KB or smaller.");
+    } else {
+      predictButton.disabled = batchPending;
+      showMessage("");
+    }
+  }
+
+  function setBusy(value) {
+    batchPending = value;
+    predictButton.disabled = value || !selectedFile ||
+      !/\.csv$/i.test(selectedFile.name) || selectedFile.size > MAX_CSV_BYTES;
+    fileInput.disabled = value;
+    browseButton.disabled = value;
+    removeButton.disabled = value;
+    loading.hidden = !value;
+    predictButton.setAttribute("aria-busy", String(value));
+  }
+
+  browseButton.addEventListener("click", (event) => {
+    event.stopPropagation();
+    fileInput.click();
+  });
+  dropzone.addEventListener("click", (event) => {
+    if (event.target !== browseButton) fileInput.click();
+  });
+  for (const eventName of ["dragenter", "dragover"]) {
+    dropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropzone.classList.add("is-dragging");
+    });
+  }
+  for (const eventName of ["dragleave", "drop"]) {
+    dropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropzone.classList.remove("is-dragging");
+    });
+  }
+  dropzone.addEventListener("drop", (event) => {
+    setSelectedFile(event.dataTransfer.files[0] || null);
+  });
+  fileInput.addEventListener("change", () => {
+    setSelectedFile(fileInput.files[0] || null);
+  });
+  removeButton.addEventListener("click", () => setSelectedFile(null));
+  document.querySelector("#download-csv-template").addEventListener("click", () => {
+    downloadCsv("machine-readings-template.csv", CSV_TEMPLATE);
+  });
+  predictButton.addEventListener("click", async () => {
+    if (!selectedFile || batchPending) return;
+    if (!/\.csv$/i.test(selectedFile.name)) {
+      showMessage("Invalid file type. Please upload a CSV file.");
+      return;
+    }
+    if (selectedFile.size > MAX_CSV_BYTES) {
+      showMessage("CSV files must be 256 KB or smaller.");
+      return;
+    }
+
+    showMessage("");
+    setBusy(true);
+    try {
+      const { result } = await predictCsv(await selectedFile.text());
+      batchResults = result;
+      renderBatchResults(result);
+      document.querySelector("#export-batch-results").disabled = false;
+      showMessage(
+        `Validated and predicted ${result.total_machines} machine readings using the trained backend model.`,
+        "success",
+      );
+      setConnection(true);
+    } catch (error) {
+      const unavailable = ["network", "timeout", "server"].includes(error.kind);
+      if (unavailable) setConnection(false);
+      showMessage(
+        unavailable
+          ? "Prediction service unavailable. Please retry."
+          : error.detail || error.message || "Invalid file or machine data.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  });
+  document.querySelector("#export-batch-results").addEventListener("click", () => {
+    if (batchResults) downloadCsv("machine-prediction-results.csv", batchResultsToCsv(batchResults));
+  });
+}
+
 export function initDashboard() {
   setupForm();
+  setupBatchPrediction();
   const updateHistory = setupHistory();
   window.addEventListener("storage", updateHistory);
   document.querySelector("#year").textContent = new Date().getFullYear();
