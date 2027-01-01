@@ -108,21 +108,21 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,https://smart-machine-failure-prediction.vercel.app",
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://127.0.0.1:5173",
-        "http://localhost:5173",
-        "https://smart-machine-failure-prediction.vercel.app",
-        *[
-            origin.strip()
-            for origin in os.getenv("FRONTEND_ORIGINS", "").split(",")
-            if origin.strip()
-        ],
-    ],
+    allow_origins=origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
 )
 
 

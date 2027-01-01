@@ -1,7 +1,13 @@
 import { validatePredictionResponse } from "./validation.js";
 
-const configuredBase = import.meta.env?.VITE_API_BASE_URL;
-export const API_BASE_URL = (configuredBase || "/api").replace(/\/+$/, "");
+export function resolveApiBaseUrl(env = import.meta.env ?? {}) {
+  const configuredBase = env.VITE_API_BASE_URL?.trim();
+  return (
+    configuredBase || (env.DEV ? "http://127.0.0.1:8000" : "")
+  ).replace(/\/+$/, "");
+}
+
+export const API_BASE = resolveApiBaseUrl();
 
 export class ApiError extends Error {
   constructor(message, { status = 0, kind = "network", detail = "" } = {}) {
@@ -13,11 +19,18 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, options = {}, timeoutMs = 8000) {
+async function request(path, options = {}, timeoutMs = 8000, baseUrl = API_BASE) {
+  const normalizedBase = baseUrl?.trim().replace(/\/+$/, "");
+  if (!normalizedBase) {
+    throw new ApiError("API URL is not configured. Set VITE_API_BASE_URL for this deployment.", {
+      kind: "configuration",
+    });
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
+    const response = await fetch(`${normalizedBase}${path}`, {
       ...options,
       signal: controller.signal,
       headers: { Accept: "application/json", ...options.headers },
@@ -63,12 +76,12 @@ async function request(path, options = {}, timeoutMs = 8000) {
   }
 }
 
-export async function checkHealth() {
-  await request("/health", {}, 3000);
+export async function checkHealth(baseUrl = API_BASE) {
+  await request("/health", {}, 3000, baseUrl);
   return true;
 }
 
-export async function predict(readings) {
+export async function predict(readings, baseUrl = API_BASE) {
   const startedAt = performance.now();
   const data = await request(
     "/predict",
@@ -78,6 +91,7 @@ export async function predict(readings) {
       body: JSON.stringify(readings),
     },
     12000,
+    baseUrl,
   );
   return { result: validatePredictionResponse(data), responseMs: performance.now() - startedAt };
 }

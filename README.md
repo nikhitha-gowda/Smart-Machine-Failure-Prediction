@@ -48,7 +48,7 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). The Vite proxy forwards `/api/health` and `/api/predict` to the FastAPI service on port 8000. Optional frontend settings are documented in [`frontend/.env.example`](./frontend/.env.example); copy it to `.env.local` to customize.
+Open the Vite URL printed in the terminal (normally `http://127.0.0.1:5173`). In development the frontend calls FastAPI directly at `http://127.0.0.1:8000`. Optional frontend settings are documented in [`frontend/.env.example`](./frontend/.env.example); copy it to `.env.local` to customize.
 
 To run frontend tests and build:
 
@@ -75,9 +75,9 @@ Deploy these as **two Vercel projects** from the same Git repository. The fronte
 2. Import the repository as the **API project**. Set **Root Directory** to `backend` and use the Python/FastAPI framework preset. Vercel detects `app.py` and `requirements.txt`; endpoints are `/health` and `/predict` on the API project's domain. The model loads directly from `backend/artifacts/`.
 3. Make the API deployment publicly accessible. Vercel SSO/deployment protection redirects browser requests and cannot be used as a public prediction API. Use a public production deployment URL, not a protected preview deployment URL.
 4. Import the same repository as the **frontend project**. Set **Root Directory** to `frontend` and use Vite. `frontend/.env.production` sets `VITE_API_BASE_URL` to the backend URL supplied for this deployment. Change that value to the backend project's public production origin if it differs; alternatively set `VITE_API_BASE_URL` in Vercel's frontend environment variables. The value is read during the Vite build, so redeploy the frontend after changing it.
-5. If the frontend uses a different domain, add its exact origin to `FRONTEND_ORIGINS` on the API project's Vercel environment variables (comma-separated, no trailing slash).
+5. If the frontend uses a different domain, set `ALLOWED_ORIGINS` on the API project's Vercel environment variables to its exact origin (comma-separated, no trailing slash), for example `https://your-dashboard.vercel.app,http://localhost:5173`.
 6. Redeploy both projects. Check `https://your-api.vercel.app/health` for `{"status":"ok","model_ready":true}`, then submit a prediction from the frontend.
 
-For local development, leave `VITE_API_BASE_URL` unset: Vite uses its `/api` proxy to `http://127.0.0.1:8000`. The local API may train the model when the artifact is absent; the Vercel deployment instead requires the artifact to be committed so cold starts do not train.
+For local development, leave `VITE_API_BASE_URL` unset: only Vite development mode falls back to `http://127.0.0.1:8000`. Production has no localhost fallback and requires a configured public API origin. The local API may train the model when the artifact is absent; the Vercel deployment instead requires the artifact to be committed so cold starts do not train.
 
 Dataset attribution: AI4I 2020 Predictive Maintenance Dataset, UCI Machine Learning Repository.
