@@ -22,7 +22,8 @@ README.md
 .gitignore
 ```
 
-The notebook is retained under `backend/notebooks/`. The trained model is generated under `backend/artifacts/` on the first API startup and is ignored by Git.
+The notebook is retained under `backend/notebooks/`. The trained model is stored under `backend/artifacts/` and must be included in Git for Vercel deployment; other generated artifacts are ignored.
+The source dataset under `dataset/` is intentionally excluded from Git. If you need to train locally without the model artifact, place the AI4I CSV at `dataset/ai4i_predictive_maintenance.csv`.
 
 ## Run the backend (VS Code PowerShell terminal 1)
 
@@ -65,5 +66,17 @@ npm.cmd run build
 * API-side schema and range errors are returned as HTTP 422. The frontend shows the returned error and saves only successful backend predictions in local history.
 
 The existing helper returns `failure_probability`, `risk_category`, and `recommendation`; `backend/app.py` adapts its model score to the dashboard's response shape. It leaves the existing model pipeline intact. CORS allows the local Vite development origins if direct API calls are configured.
+
+## Deploy frontend and API to Vercel
+
+Deploy these as **two Vercel projects** from the same Git repository. The frontend is a Vite static site; the backend is a FastAPI Python application. A frontend-only Vercel project does not provide `/api/predict`, which causes the browser's 404.
+
+1. Make sure `backend/artifacts/predictive_maintenance_model.joblib` is included in the repository. This trained artifact is required in Vercel; serverless startup does not retrain the model.
+2. Import the repository as the **API project**. Set **Root Directory** to `backend` and use the Python/FastAPI framework preset. Vercel detects `app.py` and `requirements.txt`; endpoints are `/health` and `/predict` on the API project's domain. The model loads directly from `backend/artifacts/`.
+3. Add `FRONTEND_ORIGINS` to the API project's Vercel environment variables. Set it to the frontend's exact deployed origin, for example `https://your-dashboard.vercel.app` (no trailing slash). Separate multiple allowed origins with commas.
+4. Import the same repository as the **frontend project**. Set **Root Directory** to `frontend` and use Vite. Add `VITE_API_BASE_URL` in the Vercel environment variables, set to the API project's origin, for example `https://your-api.vercel.app` (no trailing slash). The value is read during the Vite build, so redeploy after changing it.
+5. Redeploy both projects. Check `https://your-api.vercel.app/health` for `{"status":"ok","model_ready":true}`, then submit a prediction from the frontend.
+
+For local development, leave `VITE_API_BASE_URL` unset: Vite uses its `/api` proxy to `http://127.0.0.1:8000`. The local API may train the model when the artifact is absent; the Vercel deployment instead requires the artifact to be committed so cold starts do not train.
 
 Dataset attribution: AI4I 2020 Predictive Maintenance Dataset, UCI Machine Learning Repository.

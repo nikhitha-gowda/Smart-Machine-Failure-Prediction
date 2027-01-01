@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -11,19 +12,30 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.machinefailurepredection import (
-    engineer_features,
-    load_dataset,
-    prepare_training_data,
-    predict_failure,
-    save_model,
-    tune_gradient_boosting,
-)
+if __package__:
+    from .machinefailurepredection import (
+        engineer_features,
+        load_dataset,
+        prepare_training_data,
+        predict_failure,
+        save_model,
+        tune_gradient_boosting,
+    )
+else:
+    from machinefailurepredection import (
+        engineer_features,
+        load_dataset,
+        prepare_training_data,
+        predict_failure,
+        save_model,
+        tune_gradient_boosting,
+    )
 
 LOGGER = logging.getLogger(__name__)
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+BACKEND_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BACKEND_DIR.parent if BACKEND_DIR.name == "backend" else BACKEND_DIR
 DATA_PATH = PROJECT_ROOT / "dataset" / "ai4i_predictive_maintenance.csv"
-MODEL_PATH = Path(__file__).resolve().parent / "artifacts" / "predictive_maintenance_model.joblib"
+MODEL_PATH = BACKEND_DIR / "artifacts" / "predictive_maintenance_model.joblib"
 DECISION_THRESHOLD = 0.5
 
 
@@ -45,19 +57,33 @@ class PredictionOutput(BaseModel):
 
 
 def load_or_train_model() -> tuple[object, pd.Index]:
-    dataset = load_dataset(DATA_PATH)
-    feature_frame = engineer_features(dataset)
-    feature_columns = feature_frame.drop(columns=["Machine failure"]).columns
-
     if MODEL_PATH.exists():
         model = joblib.load(MODEL_PATH)
-        if getattr(model, "n_features_in_", None) != len(feature_columns):
+        if getattr(model, "n_features_in_", None) is None:
+            raise ValueError(f"Model at {MODEL_PATH} does not expose a feature count.")
+        if getattr(model, "feature_names_in_", None) is not None:
+            feature_columns = pd.Index(model.feature_names_in_)
+        else:
+            dataset = load_dataset(DATA_PATH)
+            feature_frame = engineer_features(dataset)
+            feature_columns = feature_frame.drop(columns=["Machine failure"]).columns
+        if model.n_features_in_ != len(feature_columns):
             raise ValueError(
                 f"Model at {MODEL_PATH} has an unexpected feature count. "
                 "Remove the stale artifact and restart to retrain."
             )
         LOGGER.info("Loaded trained model from %s", MODEL_PATH)
         return model, feature_columns
+
+    if os.getenv("VERCEL") == "1":
+        raise FileNotFoundError(
+            f"Trained model artifact is missing at {MODEL_PATH}. "
+            "Include backend/artifacts/predictive_maintenance_model.joblib in the deployment."
+        )
+
+    dataset = load_dataset(DATA_PATH)
+    feature_frame = engineer_features(dataset)
+    feature_columns = feature_frame.drop(columns=["Machine failure"]).columns
 
     LOGGER.info("No trained model artifact found; training Gradient Boosting from %s", DATA_PATH)
     _, _, X_train, _, y_train, _ = prepare_training_data(feature_frame)
@@ -84,7 +110,15 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+    allow_origins=[
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        *[
+            origin.strip()
+            for origin in os.getenv("FRONTEND_ORIGINS", "").split(",")
+            if origin.strip()
+        ],
+    ],
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],

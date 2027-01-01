@@ -3,9 +3,12 @@ frontend/dist/
 frontend/.env.local
 .venv/
 **/.venv/
+dataset/
 __pycache__/
 *.py[cod]
-backend/artifacts/
+backend/artifacts/*
+!backend/artifacts/
+!backend/artifacts/predictive_maintenance_model.joblib
 .env
 .env.*
 !.env.example
