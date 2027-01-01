@@ -6,11 +6,9 @@ frontend/.env.local
 dataset/
 __pycache__/
 *.py[cod]
-backend/artifacts/*
-!backend/artifacts/
-!backend/artifacts/predictive_maintenance_model.joblib
+backend/models/*
+!backend/models/predictive_maintenance_model.joblib
 .env
 .env.*
 !.env.example
 !**/.env.example
-!frontend/.env.production

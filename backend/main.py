@@ -9,7 +9,6 @@ from typing import Literal
 import joblib
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 if __package__:
@@ -35,7 +34,7 @@ LOGGER = logging.getLogger(__name__)
 BACKEND_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BACKEND_DIR.parent if BACKEND_DIR.name == "backend" else BACKEND_DIR
 DATA_PATH = PROJECT_ROOT / "dataset" / "ai4i_predictive_maintenance.csv"
-MODEL_PATH = BACKEND_DIR / "artifacts" / "predictive_maintenance_model.joblib"
+MODEL_PATH = BACKEND_DIR / "models" / "predictive_maintenance_model.joblib"
 DECISION_THRESHOLD = 0.5
 
 
@@ -78,7 +77,7 @@ def load_or_train_model() -> tuple[object, pd.Index]:
     if os.getenv("VERCEL") == "1":
         raise FileNotFoundError(
             f"Trained model artifact is missing at {MODEL_PATH}. "
-            "Include backend/artifacts/predictive_maintenance_model.joblib in the deployment."
+            "Include backend/models/predictive_maintenance_model.joblib in the deployment."
         )
 
     dataset = load_dataset(DATA_PATH)
@@ -108,30 +107,13 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-origins = [
-    origin.strip()
-    for origin in os.getenv(
-        "ALLOWED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173,https://smart-machine-failure-prediction.vercel.app",
-    ).split(",")
-    if origin.strip()
-]
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["*"],
-)
-
-
-@app.get("/health")
+@app.get("/api/health")
 def health(request: Request) -> dict[str, str | bool]:
     return {"status": "ok", "model_ready": hasattr(request.app.state, "model")}
 
 
-@app.post("/predict", response_model=PredictionOutput)
+@app.post("/api/predict", response_model=PredictionOutput)
 def predict(payload: PredictionInput, request: Request) -> PredictionOutput:
     if payload.process_temperature_k <= payload.air_temperature_k:
         raise HTTPException(
