@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080e13" />
+    <meta name="description" content="Smart Machine Failure Detection — industrial machine risk monitoring, powered by your predictive maintenance model." />
+    <title>Sentinel / Machine Intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#home" aria-label="Sentinel home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>SENTINEL<span class="brand-divider">/</span><span class="brand-sub">MACHINE INTELLIGENCE</span></span>
+        </a>
+        <nav class="top-nav" aria-label="Main navigation">
+          <a href="#dashboard">Dashboard</a>
+          <a href="#workflow">How it works</a>
+          <a href="#about">About</a>
+        </nav>
+        <div class="connection-pill" id="connection-status" role="status" aria-live="polite">
+          <span class="connection-dot"></span><span id="connection-label">Checking backend</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero" id="home">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> PREDICTIVE MAINTENANCE / AI4I</p>
+            <h1>Keep the line<br />ahead of <span>failure.</span></h1>
+            <p class="hero-description">Turn machine signals into a clearer view of risk. Submit live sensor readings to your trained model and see its response, instantly.</p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#dashboard">Run failure prediction <span aria-hidden="true">↗</span></a>
+              <a class="button button-quiet" href="#dashboard">Explore dashboard <span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="hero-footnote"><span class="pulse-dot"></span> MODEL CONNECTED VIA LOCAL API <span class="footnote-divider">•</span> RESULTS FROM YOUR BACKEND</div>
+          </div>
+          <div class="machine-stage" id="machine-stage" aria-label="Interactive 3D industrial motor. Drag to rotate and use the mouse wheel to zoom." role="img">
+            <div class="stage-grid"></div>
+            <div class="stage-kicker"><span>FIG. 01</span> / INDUSTRIAL DRIVE UNIT</div>
+            <div id="machine-canvas" class="machine-canvas" aria-hidden="true"></div>
+            <div class="scene-loading" id="scene-loading"><span></span> INITIALIZING 3D SCENE</div>
+            <div class="stage-readout"><span class="readout-led" id="machine-led"></span><span id="machine-state">AWAITING PREDICTION</span><span class="readout-divider">|</span><span>UNIT 04 / DRIVE</span></div>
+            <div class="stage-coordinates">X <span id="coord-x">+00</span> &nbsp; Y <span id="coord-y">+00</span></div>
+            <span class="corner corner-tl"></span><span class="corner corner-tr"></span><span class="corner corner-bl"></span><span class="corner corner-br"></span>
+          </div>
+          <div class="hero-bottom">
+            <span>01 — SIGNAL IN</span><span class="hero-bottom-rule"></span><span>MODEL INFERENCE</span><span class="hero-bottom-rule"></span><span>DECISION OUT — 03</span>
+            <a href="#dashboard" aria-label="Scroll to prediction dashboard">SCROLL TO MONITOR <span>↓</span></a>
+          </div>
+        </section>
+
+        <section class="dashboard-section section-wrap" id="dashboard">
+          <div class="section-heading">
+            <div><p class="eyebrow"><span class="eyebrow-line"></span> LIVE MONITORING</p><h2>Prediction <span>console</span></h2></div>
+            <p class="section-note">Submit a sensor snapshot to evaluate machine failure risk.<br />No demo predictions. Results appear only after a backend response.</p>
+          </div>
+          <div class="dashboard-grid">
+            <section class="panel input-panel" aria-labelledby="input-title">
+              <div class="panel-heading"><div><span class="panel-index">01</span><h3 id="input-title">Sensor inputs</h3></div><span class="panel-overline">LIVE INFERENCE</span></div>
+              <p class="panel-intro">Provide readings from one machine snapshot. Fields are validated before submission.</p>
+              <form id="prediction-form" novalidate>
+                <div class="field-row field-row-type">
+                  <label for="machine-type">Machine type <span class="field-help">AI4I product class</span></label>
+                  <div class="type-options" role="radiogroup" aria-label="Machine type">
+                    <label class="type-option"><input type="radio" name="type" value="L" checked /><span>L</span><small>LOW</small></label>
+                    <label class="type-option"><input type="radio" name="type" value="M" /><span>M</span><small>MED</small></label>
+                    <label class="type-option"><input type="radio" name="type" value="H" /><span>H</span><small>HIGH</small></label>
+                  </div>
+                </div>
+                <div class="fields-grid">
+                  <div class="field"><label for="air-temperature">Air temperature <span>K</span></label><div class="input-wrap"><input id="air-temperature" name="air_temperature_k" type="number" step="0.1" min="250" max="350" value="300" aria-describedby="error-air_temperature_k" required /><span class="input-unit">K</span></div><small class="field-error" id="error-air_temperature_k" aria-live="polite"></small></div>
+                  <div class="field"><label for="process-temperature">Process temperature <span>K</span></label><div class="input-wrap"><input id="process-temperature" name="process_temperature_k" type="number" step="0.1" min="250" max="400" value="310" aria-describedby="error-process_temperature_k" required /><span class="input-unit">K</span></div><small class="field-error" id="error-process_temperature_k" aria-live="polite"></small></div>
+                  <div class="field"><label for="rotational-speed">Rotational speed <span>RPM</span></label><div class="input-wrap"><input id="rotational-speed" name="rotational_speed_rpm" type="number" step="1" min="1" max="10000" value="1500" aria-describedby="error-rotational_speed_rpm" required /><span class="input-unit">RPM</span></div><small class="field-error" id="error-rotational_speed_rpm" aria-live="polite"></small></div>
+                  <div class="field"><label for="torque">Torque <span>NM</span></label><div class="input-wrap"><input id="torque" name="torque_nm" type="number" step="0.1" min="0" max="200" value="40" aria-describedby="error-torque_nm" required /><span class="input-unit">NM</span></div><small class="field-error" id="error-torque_nm" aria-live="polite"></small></div>
+                  <div class="field"><label for="tool-wear">Tool wear <span>MIN</span></label><div class="input-wrap"><input id="tool-wear" name="tool_wear_min" type="number" step="1" min="0" max="1000" value="100" aria-describedby="error-tool_wear_min" required /><span class="input-unit">MIN</span></div><small class="field-error" id="error-tool_wear_min" aria-live="polite"></small></div>
+                </div>
+                <div id="form-message" class="form-message" role="alert" aria-live="assertive"></div>
+                <div class="form-actions"><button class="button button-primary submit-button" type="submit" id="predict-button"><span class="button-label">Predict machine failure</span><span class="button-arrow" aria-hidden="true">↗</span></button><button type="button" class="text-button" id="load-example">Load example</button><button type="reset" class="text-button">Reset</button></div>
+              </form>
+              <div class="form-footnote"><span class="lock-icon" aria-hidden="true">◈</span> Readings are sent to the configured local API only.</div>
+            </section>
+
+            <section class="panel result-panel" aria-labelledby="result-title" aria-live="polite">
+              <div class="panel-heading"><div><span class="panel-index">02</span><h3 id="result-title">Model response</h3></div><span class="panel-overline" id="result-time">NO RESPONSE YET</span></div>
+              <div class="result-empty" id="result-empty"><div class="empty-rings"><span></span><span></span><span></span><b>—</b></div><p>Awaiting model inference</p><small>Submit sensor readings to see the actual backend result here.</small></div>
+              <div class="result-content" id="result-content" hidden>
+                <div class="risk-layout">
+                  <div class="risk-gauge" id="risk-gauge" role="img" aria-label="Failure score gauge"><svg viewBox="0 0 200 120" aria-hidden="true"><path class="gauge-track" d="M 20 100 A 80 80 0 0 1 180 100" /><path class="gauge-value" id="gauge-value" d="M 20 100 A 80 80 0 0 1 180 100" /></svg><div class="gauge-number"><strong id="failure-score">—</strong><small>MODEL SCORE</small></div></div>
+                  <div class="decision-block"><span class="decision-label" id="decision-label">DECISION</span><h4 id="decision-title">—</h4><p>Returned threshold <strong id="decision-threshold">—</strong></p><span class="decision-note">Decision uses the backend flag and threshold.</span></div>
+                </div>
+                <div class="result-meta"><div><span>INFERENCE TIME</span><strong id="response-time">—</strong></div><div><span>PREDICTED AT</span><strong id="prediction-time">—</strong></div></div>
+                <div class="submitted-readings"><div class="subheading">SUBMITTED READINGS <span>THIS REQUEST</span></div><div class="reading-chips" id="reading-chips"></div></div>
+                <button class="text-button retry-button" id="retry-button" type="button">↻ Retry last request</button>
+              </div>
+            </section>
+          </div>
+          <div class="sensor-strip">
+            <div class="strip-heading"><span class="panel-index">03</span><h3>Signal snapshot</h3><span>SUBMITTED INPUTS</span></div>
+            <div class="sensor-cards">
+              <article class="sensor-card"><div class="sensor-card-top"><span>TEMPERATURE</span><span class="sensor-icon">◉</span></div><strong id="sensor-temp">—<small>K</small></strong><div class="sensor-subvalue">AIR <b id="sensor-air">— K</b></div><div class="sensor-track"><span id="bar-temp"></span></div><small>PROCESS / AIR</small></article>
+              <article class="sensor-card"><div class="sensor-card-top"><span>ROTATIONAL SPEED</span><span class="sensor-icon">◌</span></div><strong id="sensor-rpm">—<small>RPM</small></strong><div class="sensor-track"><span id="bar-rpm"></span></div><small>SPINDLE / MIN</small></article>
+              <article class="sensor-card"><div class="sensor-card-top"><span>TORQUE</span><span class="sensor-icon">⟳</span></div><strong id="sensor-torque">—<small>NM</small></strong><div class="sensor-track"><span id="bar-torque"></span></div><small>ROTATIONAL LOAD</small></article>
+              <article class="sensor-card"><div class="sensor-card-top"><span>TOOL WEAR</span><span class="sensor-icon">⌁</span></div><strong id="sensor-wear">—<small>MIN</small></strong><div class="sensor-track"><span id="bar-wear"></span></div><small>OPERATING TIME</small></article>
+            </div>
+          </div>
+        </section>
+
+        <section class="history-section section-wrap">
+          <div class="section-heading compact-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> LOCAL STORAGE</p><h2>Prediction <span>history</span></h2></div><p class="section-note">Locally stored submissions on this device. No cloud sync.</p></div>
+          <div class="panel history-panel">
+            <div class="history-toolbar"><span id="history-count">0 LOCAL RECORDS</span><div><button class="text-button" id="export-history" type="button">Export CSV <span>↗</span></button><button class="text-button danger-text" id="clear-history" type="button">Clear history</button></div></div>
+            <div class="table-scroll"><table><thead><tr><th>TIMESTAMP</th><th>TYPE</th><th>FAILURE SCORE</th><th>DECISION</th><th>SENSOR SNAPSHOT</th><th></th></tr></thead><tbody id="history-body"><tr class="empty-row"><td colspan="6">Predictions from this device will appear here.</td></tr></tbody></table></div>
+          </div>
+        </section>
+
+        <section class="workflow-section section-wrap" id="workflow">
+          <div class="section-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> FROM SIGNAL TO DECISION</p><h2>How it <span>works</span></h2></div><p class="section-note">A transparent path from sensor snapshot to your model’s response.</p></div>
+          <div class="pipeline">
+            <div class="pipeline-step"><span>01</span><b>Sensor inputs</b><small>Machine snapshot</small></div><i>→</i><div class="pipeline-step"><span>02</span><b>Input validation</b><small>Range &amp; format checks</small></div><i>→</i><div class="pipeline-step"><span>03</span><b>ML preprocessing</b><small>Backend pipeline</small></div><i>→</i><div class="pipeline-step pipeline-highlight"><span>04</span><b>Trained model</b><small>Your fitted estimator</small></div><i>→</i><div class="pipeline-step"><span>05</span><b>Failure score</b><small>Model output</small></div><i>→</i><div class="pipeline-step"><span>06</span><b>Decision dashboard</b><small>Returned decision</small></div>
+          </div>
+        </section>
+
+        <section class="about-section section-wrap" id="about">
+          <div class="about-mark"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><p>SENTINEL<br /><small>MACHINE INTELLIGENCE</small></p></div>
+          <div class="about-copy"><p class="eyebrow"><span class="eyebrow-line"></span> ABOUT THE PROJECT</p><h2>Earlier signals.<br /><span>Better awareness.</span></h2><p>Smart Machine Failure Detection explores predictive maintenance using sensor data and machine learning. This dashboard submits readings to the project’s API and presents its response without substituting a demo score.</p><div class="tech-tags"><span>PYTHON</span><span>SCIKIT-LEARN</span><span>FASTAPI</span><span>THREE.JS</span><span>VITE</span></div></div>
+          <div class="about-meta"><div><span>DATASET</span><strong>AI4I 2020 Predictive Maintenance Dataset</strong><small>UCI Machine Learning Repository</small></div><div><span>REPOSITORY</span><a id="github-link" href="#" hidden>View project source ↗</a><small id="github-unset">Configure VITE_GITHUB_URL to add a project link.</small></div></div>
+        </section>
+      </main>
+      <footer><span>© <span id="year"></span> SENTINEL / MACHINE INTELLIGENCE</span><span>MODEL OUTPUT IS SHOWN AS RETURNED BY THE CONFIGURED BACKEND</span><a href="#home">BACK TO TOP ↑</a></footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
